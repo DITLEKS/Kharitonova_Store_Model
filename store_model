@@ -1,0 +1,187 @@
+class Product:
+    def __init__(self, name, price, stock):
+        self.name = name
+        self.price = price
+        self.stock = stock
+    def update_stock(self, quantity):
+        #Обновляем количество товара на складе
+        new_stock = self.stock + quantity
+        if new_stock < 0:
+            print(f"Error: недостаточно товара '{self.name}' на складе. Доступно: {self.stock}")
+            return False
+        self.stock = new_stock
+        return True
+    def __repr__(self):
+        return f"Product('{self.name}', price={self.price}, stock={self.stock})"
+
+class Order:
+    def __init__(self):
+        self.products = {}
+    def add_product(self, product, quantity):
+        if quantity <= 0:
+            print(f"Error: количество должно быть положительным числом")
+            return False
+        #Проверяем доступность товара на складе
+        current_quantity = self.products.get(product, 0)
+        total_needed = current_quantity + quantity
+
+        if total_needed > product.stock:
+            print(f"Error: недостаточно товара '{product.name}' на складе. "
+                  f"Доступно: {product.stock}, запрашивается: {total_needed}")
+            return False
+
+        #Добавляем товар в заказ
+        if product in self.products:
+            self.products[product] += quantity
+        else:
+            self.products[product] = quantity
+        
+        # Списываем товар со склада
+        product.update_stock(-quantity)
+
+        print(f"Товар '{product.name}' ({quantity} шт.) добавлен в заказ")
+        return True
+    
+    def remove_product(self, product, quantity):
+
+        if quantity <= 0:
+            print(f"Ошибка: количество должно быть положительным числом")
+            return False
+        
+        # Проверяем наличие товара в заказе
+        if product not in self.products:
+            print(f"Ошибка: товар '{product.name}' отсутствует в заказе")
+            return False
+        
+        current_quantity = self.products[product]
+        
+        if quantity > current_quantity:
+            print(f"Ошибка: в заказе только {current_quantity} шт. товара '{product.name}', "
+                  f"невозможно удалить {quantity} шт.")
+            return False
+        
+        # Уменьшаем количество товара в заказе
+        new_quantity = current_quantity - quantity
+        
+        if new_quantity == 0:
+            # Удаляем товар из словаря, если количество стало равным нулю
+            del self.products[product]
+            print(f"Товар '{product.name}' ({quantity} шт.) удалён из заказа полностью")
+        else:
+            self.products[product] = new_quantity
+            print(f"Товар '{product.name}' ({quantity} шт.) удалён из заказа. Осталось: {new_quantity} шт.")
+        return True
+    
+    def return_product(self, product, quantity):
+    
+        if quantity <= 0:
+            print(f"Ошибка: количество должно быть положительным числом")
+            return False
+        
+        # Проверяем наличие товара в заказе
+        if product not in self.products:
+            print(f"Ошибка: товар '{product.name}' отсутствует в заказе")
+            return False
+        
+        current_quantity = self.products[product]
+        
+        if quantity > current_quantity:
+            print(f"Ошибка: в заказе только {current_quantity} шт. товара '{product.name}', "
+                  f"невозможно вернуть {quantity} шт.")
+            return False
+        
+        # Уменьшаем количество товара в заказе
+        new_quantity = current_quantity - quantity
+        
+        if new_quantity == 0:
+            # Удаляем товар из словаря, если количество стало равным нулю
+            del self.products[product]
+        else:
+            self.products[product] = new_quantity
+        
+        # Возвращаем товар на склад
+        product.update_stock(quantity)
+        print(f"Товар '{product.name}' ({quantity} шт.) возвращён на склад")
+        return True
+    
+    def calculate_total(self):
+        total = sum(product.price * quantity for product, quantity in self.products.items())
+        return total
+    
+    def __repr__(self):
+        if not self.products:
+            return "Order(empty)"
+        items = [f"{product.name} x {quantity}" for product, quantity in self.products.items()]
+        return f"Order({', '.join(items)})"
+
+class Store:
+    def __init__(self):
+        self.products = []
+
+    def add_product(self, product):
+        self.products.append(product)
+        print(f"Товар '{product.name}' добавлен в магазин")
+
+    def list_products(self):
+        if not self.products:
+            print("Магазин пуст")
+            return
+        print("\nСписок товаров в магазине:")
+        print(f"{'Название':<20} {'Цена':<10} {'На складе':<10}")
+        for product in self.products:
+            print(f"{product.name:<20} {product.price:<10.2f} {product.stock:<10}")
+        print()
+    
+    def create_order(self):
+        order = Order()
+        print("Новый заказ создан")
+        return order
+    
+
+    #Пример использования
+if __name__ == "__main__":
+
+    #Создаем магазин
+    store = Store()
+    
+    #Создаем товары
+    product1 = Product("Ноутбук", 1000, 5)
+    product2 = Product("Смартфон", 500, 10)
+    
+    #Добавляем товары в магазин
+    store.add_product(product1)
+    store.add_product(product2)
+    
+    #Список всех товаров
+    store.list_products()
+    
+    #Создаем заказ
+    order = store.create_order()
+    
+    #Добавляем товары в заказ
+    order.add_product(product1, 2)
+    order.add_product(product2, 3)
+    
+    #Выводим общую стоимость заказа
+    total = order.calculate_total()
+    print(f"Общая стоимость заказа: {total}")
+    
+    #Проверяем остатки на складе после заказа
+    print("\nСклад после заказа:")
+    store.list_products()
+
+    #Удаление товара из заказа
+    print("\nУдаление 1 ноутбука из заказа:")
+    order.remove_product(product1, 1)
+    total = order.calculate_total()
+    print(f"Новая стоимость заказа: {total}")
+    
+    #Возврат товара на склад
+    print("\nВозврат 1 смартфона на склад:")
+    order.return_product(product2, 1)
+    
+    print("\nСклад после возврата:")
+    store.list_products()
+    
+    total = order.calculate_total()
+    print(f"Итоговая стоимость заказа: {total}")
